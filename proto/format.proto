@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package concrete;
+
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/agnosticeng/blockfile/concrete/proto";
+
+enum Hash64Function {
+    XXHASH = 0;
+}
+
+enum CompressionCodec {
+    NONE = 0;
+    LZ4  = 1;
+    GZIP = 2;
+    ZSTD = 3;
+}
+
+message Footer {
+    CompressionCodec compression_codec = 1;
+    repeated RowGroup row_groups = 2;
+    google.protobuf.Struct metadata = 3;
+    map<string, SkipIndex> skip_index = 5;
+}
+
+message RowGroup {
+    uint64 offset = 1;
+    uint64 length = 2;
+    uint64 count = 3;
+}
+
+message SkipIndexDataSection {
+    uint64 offset = 1;
+    uint64 length = 2;
+}
+
+enum SkipIndexType {
+    UNSPECIFIED = 0;
+    XOR_FILTER = 1;
+    MIN_MAX_UINT64 = 2;
+}
+
+message SkipIndex {
+    SkipIndexType type = 1;
+    SkipIndexParams params = 2;
+    repeated SkipIndexData data = 3;
+    SkipIndexDataSection data_section = 4;
+}
+
+message SkipIndexParams {
+    XorFilterSkipIndexParams xor_filter = 1;
+}
+
+message XorFilterSkipIndexParams {
+    Hash64Function hash_function = 1;
+}
+
+message SkipIndexData {
+    MinMaxUInt64SkipIndexData min_max_uint64 = 1;
+    XorFilterSkipIndexData xor_filter = 2;
+}
+
+message MinMaxUInt64SkipIndexData {
+    uint64 min = 1;
+    uint64 max = 2;
+}
+
+message XorFilterSkipIndexData {
+    uint64 offset = 1;
+    uint64 length = 2;
+}
+
+message XorFilterSkipIndexContent {
+    uint64 seed = 1;
+    uint32 segment_length = 2;
+    uint32 segment_length_mask = 3;
+    uint32 segment_count = 4;
+    uint32 segment_count_length = 5;
+    bytes fingerprints = 6;
+}
